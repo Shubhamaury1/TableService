@@ -131,23 +131,13 @@ export default function App() {
 
 ---
 
-## 🛠️ Publishing to NPM
+## Install the package from NPM:
+npm install react-flexi-datatable
 
-To publish this package to NPM under `react-flexi-datatable`:
 
-```bash
-# 1. Login to your NPM account
-npm login
+## Install the package from Yarn:
+yarn add react-flexi-datatable
 
-# 2. Build library bundle
-npm run build
 
-# 3. Publish to global NPM registry
-npm publish --access public
-```
-
----
-
-## 📄 License
-
-MIT License © 2026
+## Install the package from pnpm:
+pnpm add react-flexi-datatable
