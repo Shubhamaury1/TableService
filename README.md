@@ -32,17 +32,24 @@ import "react-flexi-datatable/dist/style.css"; // Import styles
 
 const tableConfig = {
   title: "User Directory",
+  theme: "default",        // Options: "default", "dark", "indigo", "emerald", "slate", "blue", OR custom object: { header: "...", footer: "...", toolbar: "..." },
   searchable: true,        // Enable global search bar
   filterable: true,        // Enable dropdown filter menu
   sortable: true,          // Enable column header sorting
   pagination: true,        // Enable pagination footer
+  topPagination: false,    // Enable both top & bottom pagination
   columnVisibility: true,  // Enable column visibility toggle menu
   selectable: true,        // Enable row checkboxes
   keyboardNavigation: true,// Enable arrow key grid navigation
   exportable: true,        // Enable CSV export button
   bulkEditable: true,      // Enable bulk edit mode
-  dropcolumn: true,        // Enable drag column header to hide dropzone
+  dropcolumn: true,        // Enable drag column header to hide drop zone
   columnordering: true,    // Enable drag & drop column reordering
+  columnwidth: true,       // Enable column with changes
+  tableWidth: "100%",      // Enable table width changes
+  tableHeight: "auto",     // Enable table height changes
+  tabledatavertivallscroll: true,        // Enable table vertically scroll
+  tabledatahorizontalscroll: true,       // Enable table hozizontally scroll
   pageSize: 5,
   pageSizeOptions: [5, 10, 20],
   filters: [
