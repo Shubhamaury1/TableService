@@ -1,6 +1,6 @@
 {
   "name": "react-flexi-datatable",
-  "version": "1.0.5",
+  "version": "1.0.4",
   "private": false,
   "description": "A feature-rich, interactive, and responsive React data table component built with Tailwind CSS and Lucide icons.",
   "type": "module",
