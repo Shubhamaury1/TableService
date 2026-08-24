@@ -156,8 +156,13 @@ export default function DataTable({config,data=[],onView,onEdit,onDelete,onBulkE
    return null;
  };
 
-  const allowColumnOrdering = config.columnordering !== false && config.columnOrdering !== false;
-  const allowDropColumn = allowColumnOrdering && config.dropcolumn !== false && config.dropColumn !== false;
+   const allowColumnOrdering = config.columnordering !== false && config.columnOrdering !== false;
+   const allowDropColumn = allowColumnOrdering && config.dropcolumn !== false && config.dropColumn !== false;
+   const allowColumnWidth = config.columnwidth !== false && config.columnWidth !== false && config.resizable !== false && config.columnResizing !== false;
+   const isSelectable = config.selectable !== false && config.checkbox !== false && config.checkboxes !== false && config.selection !== false && (config.selectable || config.checkbox || config.checkboxes || config.selection || false);
+   const showPagination = config.pagination !== false;
+   const showTopPagination = showPagination && Boolean(config.topPagination || config.toppagination || config.paginationTop);
+   const showBottomPagination = showPagination && config.bottomPagination !== false;
 
   const handleDragStart = (e, key) => {
     if (!allowColumnOrdering) return;
@@ -316,8 +321,8 @@ export default function DataTable({config,data=[],onView,onEdit,onDelete,onBulkE
       if (isTextEditing) return;
 
       const hasActions = Boolean(config.actions?.view || config.actions?.edit || config.actions?.delete);
-      const actionsColIndex = columns.length + (config.selectable ? 1 : 0);
-      const totalCols = columns.length + (config.selectable ? 1 : 0) + (hasActions ? 1 : 0);
+      const actionsColIndex = columns.length + (isSelectable ? 1 : 0);
+      const totalCols = columns.length + (isSelectable ? 1 : 0) + (hasActions ? 1 : 0);
 
       const activeCell = active?.closest("[data-cell]");
       let curRow = focus.row;
@@ -363,11 +368,11 @@ export default function DataTable({config,data=[],onView,onEdit,onDelete,onBulkE
         setFocus({ row: curRow, col: prevCol });
       } else if (e.key === "Enter" || e.key === " ") {
         if (curRow === -1) {
-          if (config.selectable && curCol === 0) {
+          if (isSelectable && curCol === 0) {
             e.preventDefault();
             toggleAll(pageRows.length > 0 && !pageRows.every(r => selected.includes(r.id)));
           } else {
-            const dataColIdx = config.selectable ? curCol - 1 : curCol;
+            const dataColIdx = isSelectable ? curCol - 1 : curCol;
             const targetCol = columns[dataColIdx];
             if (targetCol && targetCol.sortable) {
               e.preventDefault();
@@ -382,7 +387,7 @@ export default function DataTable({config,data=[],onView,onEdit,onDelete,onBulkE
               active.click();
             }
           } else if (currentRow) {
-            if (config.selectable && curCol === 0) {
+            if (isSelectable && curCol === 0) {
               e.preventDefault();
               toggleRow(currentRow.id);
             } else if (hasActions && curCol === actionsColIndex) {
@@ -399,7 +404,7 @@ export default function DataTable({config,data=[],onView,onEdit,onDelete,onBulkE
 
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [config.keyboardNavigation, pageRows, columns, focus, actionFocusIndex, toggleRow, toggleAll, changeSort, onView, config.selectable, selected]);
+  }, [config.keyboardNavigation, pageRows, columns, focus, actionFocusIndex, toggleRow, toggleAll, changeSort, onView, isSelectable, selected]);
 
   useEffect(() => {
     if (!config.keyboardNavigation || !tableRef.current) return;
@@ -417,14 +422,80 @@ export default function DataTable({config,data=[],onView,onEdit,onDelete,onBulkE
     }
   }, [focus, actionFocusIndex, config.keyboardNavigation, pageRows]);
 
+  const renderPaginationBar = (position = "bottom") => {
+    if (!showPagination) return null;
+    if (position === "top" && !showTopPagination) return null;
+    if (position === "bottom" && !showBottomPagination) return null;
+
+    const borderClass = position === "top" ? "border-b" : "border-t";
+
+    return (
+      <div key={position} className={`flex flex-col gap-3 ${borderClass} bg-white px-4 py-3 sm:flex-row sm:items-center sm:justify-between`}>
+        <div className="text-sm text-slate-500">
+          Showing {filtered.length ? ((safePage - 1) * pageSize + 1) : 0}–{Math.min(safePage * pageSize, filtered.length)} of {filtered.length}
+        </div>
+        <div className="flex items-center gap-2">
+          {config.pageSizeOptions && config.pageSizeOptions.length > 0 && (
+            <select
+              value={pageSize}
+              onChange={(e) => setPageSize(Number(e.target.value))}
+              className="rounded-lg border border-slate-200 px-2 py-1.5 text-sm outline-none focus:border-indigo-500"
+            >
+              {config.pageSizeOptions.map((n) => (
+                <option key={n} value={n}>
+                  {n}/page
+                </option>
+              ))}
+            </select>
+          )}
+          <button
+            disabled={safePage === 1}
+            onClick={() => setPage(1)}
+            className="rounded-md border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:hover:bg-transparent"
+            title="First page"
+          >
+            <ChevronsLeft size={16} />
+          </button>
+          <button
+            disabled={safePage === 1}
+            onClick={() => setPage((p) => Math.max(1, p - 1))}
+            className="rounded-md border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:hover:bg-transparent"
+            title="Previous page"
+          >
+            <ChevronLeft size={16} />
+          </button>
+          <span className="px-2 text-sm text-slate-600">
+            Page {safePage} of {totalPages}
+          </span>
+          <button
+            disabled={safePage === totalPages}
+            onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+            className="rounded-md border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:hover:bg-transparent"
+            title="Next page"
+          >
+            <ChevronRight size={16} />
+          </button>
+          <button
+            disabled={safePage === totalPages}
+            onClick={() => setPage(totalPages)}
+            className="rounded-md border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:hover:bg-transparent"
+            title="Last page"
+          >
+            <ChevronsRight size={16} />
+          </button>
+        </div>
+      </div>
+    );
+  };
+
  return <div className="space-y-3">
    <div className={`${cls} p-4`}>
     <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
       <div><h2 className="text-lg font-semibold">{config.title}</h2><p className="text-sm text-slate-500">{filtered.length} records</p></div>
       <div className="flex flex-wrap gap-2">
-       {config.searchable&&<div className="relative"><Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"/><input ref={searchRef} autoFocus value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search..." className="w-56 rounded-lg border border-slate-200 py-2 pl-9 pr-8 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"/>{search&&<button onClick={()=>{setSearch("");searchRef.current?.focus();}} className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"><X size={15}/></button>}</div>}
-       {config.filterable&&<div ref={filterRef} className="relative"><button onClick={()=>setFilterOpen(v=>!v)} className="flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm"><SlidersHorizontal size={16}/>Filter</button>{filterOpen&&<div className="absolute right-0 z-30 mt-2 w-64 rounded-xl border bg-white p-4 shadow-xl">{config.filters?.map(f=><label key={f.key} className="mb-3 block text-sm"><span className="mb-1 block font-medium">{f.label}</span><select value={filters[f.key]||"all"} onChange={e=>setFilters(x=>({...x,[f.key]:e.target.value}))} className="w-full rounded-lg border p-2">{f.options.map(o=><option key={o.value} value={o.value}>{o.label}</option>)}</select></label>)}<button onClick={()=>setFilters({})} className="text-sm font-medium text-slate-600">Clear filters</button></div>}</div>}
-       {config.columnVisibility&&(
+       {Boolean(config.searchable) && <div className="relative"><Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"/><input ref={searchRef} autoFocus value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search..." className="w-56 rounded-lg border border-slate-200 py-2 pl-9 pr-8 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"/>{search&&<button onClick={()=>{setSearch("");searchRef.current?.focus();}} className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"><X size={15}/></button>}</div>}
+       {Boolean(config.filterable !== false && config.filters && config.filters.length > 0) && <div ref={filterRef} className="relative"><button onClick={()=>setFilterOpen(v=>!v)} className="flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm"><SlidersHorizontal size={16}/>Filter</button>{filterOpen&&<div className="absolute right-0 z-30 mt-2 w-64 rounded-xl border bg-white p-4 shadow-xl">{config.filters?.map(f=><label key={f.key} className="mb-3 block text-sm"><span className="mb-1 block font-medium">{f.label}</span><select value={filters[f.key]||"all"} onChange={e=>setFilters(x=>({...x,[f.key]:e.target.value}))} className="w-full rounded-lg border p-2">{f.options.map(o=><option key={o.value} value={o.value}>{o.label}</option>)}</select></label>)}<button onClick={()=>setFilters({})} className="text-sm font-medium text-slate-600">Clear filters</button></div>}</div>}
+       {Boolean(config.columnVisibility) && (
          <div ref={columnRef} className="relative">
            <button onClick={()=>setColumnOpen(v=>!v)} className="flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm"><Columns3 size={16}/>Columns</button>
            {columnOpen&&(
@@ -454,12 +525,20 @@ export default function DataTable({config,data=[],onView,onEdit,onDelete,onBulkE
                            <span className={isVis?"font-medium text-slate-800":"text-slate-400 line-through"}>{col.label}</span>
                          </label>
                        </div>
-                       <span className="text-xs text-slate-400 font-mono">{columnWidths[col.key]||160}px</span>
+                       {allowColumnWidth && <span className="text-xs text-slate-400 font-mono">{columnWidths[col.key]||160}px</span>}
                      </div>
                    );
                  })}
                </div>
-               <p className="mt-2.5 pt-2 border-t text-[11px] text-slate-400 text-center">Drag handles to reorder | Drag column edge to resize</p>
+               <p className="mt-2.5 pt-2 border-t text-[11px] text-slate-400 text-center">
+                 {allowColumnOrdering && allowColumnWidth
+                   ? "Drag handles to reorder | Drag column edge to resize"
+                   : allowColumnOrdering
+                   ? "Drag handles to reorder"
+                   : allowColumnWidth
+                   ? "Drag column edge to resize"
+                   : "Column layout options"}
+               </p>
              </div>
            )}
          </div>
@@ -553,13 +632,14 @@ export default function DataTable({config,data=[],onView,onEdit,onDelete,onBulkE
     )}
 
     <div className={`${cls} overflow-hidden`}>
-     <div className="overflow-x-auto">
-      <table ref={tableRef} className="min-w-full text-sm table-fixed">
+      {renderPaginationBar("top")}
+      <div className="overflow-x-auto">
+       <table ref={tableRef} className="min-w-full text-sm table-fixed">
        <thead className="border-b bg-slate-50">
         <tr>
-         {config.selectable&&<th data-cell="-1-0" className="w-12 px-4 py-3"><input type="checkbox" checked={pageRows.length>0&&pageRows.every(r=>selected.includes(r.id))} onChange={e=>toggleAll(e.target.checked)} onFocus={() => setFocus({ row: -1, col: 0 })}/></th>}
+         {isSelectable&&<th data-cell="-1-0" className="w-12 px-4 py-3"><input type="checkbox" checked={pageRows.length>0&&pageRows.every(r=>selected.includes(r.id))} onChange={e=>toggleAll(e.target.checked)} onFocus={() => setFocus({ row: -1, col: 0 })}/></th>}
          {columns.map((c,ci)=>{
-           const colIdx = config.selectable ? ci + 1 : ci;
+           const colIdx = isSelectable ? ci + 1 : ci;
            const isDraggingThis = draggedCol === c.key;
            const isDragOverThis = dragOverCol === c.key && draggedCol !== c.key;
            const width = columnWidths[c.key] || c.width || 160;
@@ -607,19 +687,20 @@ export default function DataTable({config,data=[],onView,onEdit,onDelete,onBulkE
                </button>
              </div>
 
-             {/* Resizer Handle Bar */}
-             <div
-               draggable={false}
-               onMouseDown={(e) => handleResizeMouseDown(e, c.key)}
-               onDoubleClick={(e) => {
-                 e.stopPropagation();
-                 setColumnWidths((prev) => ({ ...prev, [c.key]: c.width || 160 }));
-               }}
-               title="Drag to resize column width"
-               className={`absolute right-0 top-0 bottom-0 w-2.5 cursor-col-resize group-hover:bg-indigo-300/50 hover:!bg-indigo-500 transition-colors z-10 ${
-                 resizingCol === c.key ? "bg-indigo-600 w-1" : ""
-               }`}
-             />
+             {allowColumnWidth && (
+               <div
+                 draggable={false}
+                 onMouseDown={(e) => handleResizeMouseDown(e, c.key)}
+                 onDoubleClick={(e) => {
+                   e.stopPropagation();
+                   setColumnWidths((prev) => ({ ...prev, [c.key]: c.width || 160 }));
+                 }}
+                 title="Drag to resize column width"
+                 className={`absolute right-0 top-0 bottom-0 w-2.5 cursor-col-resize group-hover:bg-indigo-300/50 hover:!bg-indigo-500 transition-colors z-10 ${
+                   resizingCol === c.key ? "bg-indigo-600 w-1" : ""
+                 }`}
+               />
+             )}
            </th>;
          })}
         {(config.actions?.view||config.actions?.edit||config.actions?.delete)&&<th className="sticky right-0 bg-slate-50 px-4 py-3 text-right font-semibold text-slate-600 w-32">Actions</th>}
@@ -631,9 +712,9 @@ export default function DataTable({config,data=[],onView,onEdit,onDelete,onBulkE
         const isTargetedForBulk = isBulkEditing && targetIds.includes(row.id);
 
         return <tr key={row.id} className={`border-b last:border-0 ${isEditing||isTargetedForBulk?"bg-indigo-50/20":"hover:bg-slate-50"}`}>
-        {config.selectable&&<td data-cell={`${ri}-0`} className="px-4 py-3"><input type="checkbox" checked={selected.includes(row.id)} onChange={()=>toggleRow(row.id)} onFocus={() => setFocus({ row: ri, col: 0 })}/></td>}
+        {isSelectable&&<td data-cell={`${ri}-0`} className="px-4 py-3"><input type="checkbox" checked={selected.includes(row.id)} onChange={()=>toggleRow(row.id)} onFocus={() => setFocus({ row: ri, col: 0 })}/></td>}
         {columns.map((c,ci)=>{
-          const colIdx = config.selectable ? ci + 1 : ci;
+          const colIdx = isSelectable ? ci + 1 : ci;
           const isBulkCellEditable = isTargetedForBulk && bulkEditColumns.includes(c.key) && c.editable !== false;
           const opts = getColumnOptions(c);
           const width = columnWidths[c.key] || c.width || 160;
@@ -710,7 +791,7 @@ export default function DataTable({config,data=[],onView,onEdit,onDelete,onBulkE
             )}
           </td>;
         })}
-        {(config.actions?.view||config.actions?.edit||config.actions?.delete)&&<td data-cell={`${ri}-${columns.length + (config.selectable ? 1 : 0)}`} className="sticky right-0 bg-white px-4 py-3 w-32">
+        {(config.actions?.view||config.actions?.edit||config.actions?.delete)&&<td data-cell={`${ri}-${columns.length + (isSelectable ? 1 : 0)}`} className="sticky right-0 bg-white px-4 py-3 w-32">
           {isEditing ? (
             <div className="flex justify-end gap-1">
               <button title="Save" onClick={saveInlineEdit} className="rounded-md bg-emerald-100 p-2 text-emerald-700 hover:bg-emerald-200"><Check size={16}/></button>
@@ -718,30 +799,20 @@ export default function DataTable({config,data=[],onView,onEdit,onDelete,onBulkE
             </div>
           ) : (
             <div className="flex justify-end gap-1">
-              {config.actions.view&&<button title="View" onClick={()=>onView?.(row)} onFocus={()=>{setFocus({row:ri,col:columns.length+(config.selectable?1:0)});setActionFocusIndex(0);}} className="rounded-md p-2 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-slate-400"><Eye size={16}/></button>}
-              {config.actions.edit&&<button title="Edit" onClick={()=>startInlineEdit(row)} onFocus={()=>{setFocus({row:ri,col:columns.length+(config.selectable?1:0)});setActionFocusIndex(1);}} className="rounded-md p-2 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-slate-400"><Pencil size={16}/></button>}
-              {config.actions.delete&&<button title="Delete" onClick={()=>setConfirm(row)} onFocus={()=>{setFocus({row:ri,col:columns.length+(config.selectable?1:0)});setActionFocusIndex(2);}} className="rounded-md p-2 text-red-600 hover:bg-red-50 focus:outline-none focus:ring-2 focus:ring-red-400"><Trash2 size={16}/></button>}
+              {config.actions.view&&<button title="View" onClick={()=>onView?.(row)} onFocus={()=>{setFocus({row:ri,col:columns.length+(isSelectable?1:0)});setActionFocusIndex(0);}} className="rounded-md p-2 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-slate-400"><Eye size={16}/></button>}
+              {config.actions.edit&&<button title="Edit" onClick={()=>startInlineEdit(row)} onFocus={()=>{setFocus({row:ri,col:columns.length+(isSelectable?1:0)});setActionFocusIndex(1);}} className="rounded-md p-2 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-slate-400"><Pencil size={16}/></button>}
+              {config.actions.delete&&<button title="Delete" onClick={()=>setConfirm(row)} onFocus={()=>{setFocus({row:ri,col:columns.length+(isSelectable?1:0)});setActionFocusIndex(2);}} className="rounded-md p-2 text-red-600 hover:bg-red-50 focus:outline-none focus:ring-2 focus:ring-red-400"><Trash2 size={16}/></button>}
             </div>
           )}
         </td>}
        </tr>;
        })}
-       {!pageRows.length&&<tr><td colSpan={columns.length+(config.selectable?1:0)+1} className="px-6 py-16 text-center"><div className="font-medium">No records found</div><div className="mt-1 text-sm text-slate-500">Try changing your search or filters.</div></td></tr>}
+       {!pageRows.length&&<tr><td colSpan={columns.length+(isSelectable?1:0)+1} className="px-6 py-16 text-center"><div className="font-medium">No records found</div><div className="mt-1 text-sm text-slate-500">Try changing your search or filters.</div></td></tr>}
       </tbody>
      </table>
     </div>
 
-    <div className="flex flex-col gap-3 border-t bg-white px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-      <div className="text-sm text-slate-500">Showing {filtered.length?((safePage-1)*pageSize+1):0}–{Math.min(safePage*pageSize,filtered.length)} of {filtered.length}</div>
-      <div className="flex items-center gap-2">
-       <select value={pageSize} onChange={e=>setPageSize(Number(e.target.value))} className="rounded-lg border border-slate-200 px-2 py-1.5 text-sm">{config.pageSizeOptions.map(n=><option key={n} value={n}>{n}/page</option>)}</select>
-       <button disabled={safePage===1} onClick={()=>setPage(1)} className="rounded-md border p-1.5 disabled:opacity-40"><ChevronsLeft size={16}/></button>
-       <button disabled={safePage===1} onClick={()=>setPage(p=>p-1)} className="rounded-md border p-1.5 disabled:opacity-40"><ChevronLeft size={16}/></button>
-       <span className="px-2 text-sm">Page {safePage} of {totalPages}</span>
-       <button disabled={safePage===totalPages} onClick={()=>setPage(p=>p+1)} className="rounded-md border p-1.5 disabled:opacity-40"><ChevronRight size={16}/></button>
-       <button disabled={safePage===totalPages} onClick={()=>setPage(totalPages)} className="rounded-md border p-1.5 disabled:opacity-40"><ChevronsRight size={16}/></button>
-      </div>
-    </div>
+    {renderPaginationBar("bottom")}
    </div>
 
    {selected.length > 0 && !isBulkEditing && (

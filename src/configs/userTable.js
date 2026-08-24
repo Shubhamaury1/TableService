@@ -6,14 +6,17 @@ export const userTableConfig = {
   filterable: true,
   sortable: true,
   pagination: true,
+  topPagination: false,
   columnVisibility: true,
   selectable: true,
+  checkbox: true,
   keyboardNavigation: true,
   exportable: true,
   bulkEditable: true,
   pageSize: 5,
   dropcolumn: true,
   columnordering: true,
+  columnwidth: true,
   pageSizeOptions: [5, 10, 20],
   filters: [
     {
