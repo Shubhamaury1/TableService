@@ -131,13 +131,160 @@ export default function App() {
 
 ---
 
-## Install the package from NPM:
+## 🎨 Theme & Layout Configuration Scenarios
+
+The table supports flexible configurations for dimensions (`tableWidth`, `tableHeight`), scrolling (`tabledatavertivallscroll`, `tabledatahorizontalscroll`), themes (`theme`, `headerTheme`, `footerTheme`), top pagination (`topPagination`), and component controls (`searchable`, `checkbox`, `columnwidth`).
+
+### 🛠️ Complete Configuration Reference Table
+
+#### 🔹 General & Theme Properties
+| Option | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `title` | `string` | `""` | Table title text in top toolbar |
+| `theme` | `string` / `Object` | `"default"` | Preset (`"default"`, `"dark"`, `"indigo"`, `"emerald"`, `"slate"`, `"blue"`) or custom `{ header, footer, toolbar }` |
+| `headerTheme` | `string` | `undefined` | Custom Tailwind classes for table header `<thead>` |
+| `footerTheme` | `string` | `undefined` | Custom Tailwind classes for footer pagination bar |
+| `toolbarTheme` | `string` | `undefined` | Custom Tailwind classes for top toolbar container |
+
+#### 🔹 Layout Dimensions & Scrolling
+| Option | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `tableWidth` | `string` / `number` | `"100%"` | Custom table width (e.g., `"100%"`, `"900px"`, `900`) |
+| `tableHeight` | `string` / `number` | `"auto"` | Custom table viewport height (e.g., `"350px"`, `350`, `"auto"`) |
+| `tabledatavertivallscroll` | `boolean` | `true` | Enable vertical scrolling with sticky header inside height window |
+| `tabledatahorizontalscroll` | `boolean` | `true` | Enable horizontal scrolling for wide columns |
+
+#### 🔹 Search, Filtering & Sorting
+| Option | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `searchable` | `boolean` | `true` | Show / hide global search input box |
+| `filterable` | `boolean` | `true` | Show / hide Filter button menu |
+| `filters` | `Array` | `undefined` | Filter array (`[{ key, label, type, options }]`). If commented out/undefined, Filter button is hidden |
+| `sortable` | `boolean` | `true` | Enable / disable column header sorting |
+
+#### 🔹 Pagination Controls
+| Option | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `pagination` | `boolean` | `true` | Enable / disable table pagination |
+| `topPagination` | `boolean` | `false` | Show top pagination bar in addition to bottom pagination |
+| `bottomPagination` | `boolean` | `true` | Show bottom pagination bar |
+| `pageSize` | `number` | `10` | Initial number of records shown per page |
+| `pageSizeOptions` | `Array` | `[5, 10, 20]` | Page size select dropdown options |
+
+#### 🔹 Selection, Bulk Actions & Export
+| Option | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `checkbox` / `selectable` | `boolean` | `true` | Show / hide row selection checkboxes column |
+| `bulkEditable` | `boolean` | `true` | Enable / disable Bulk Edit mode button and selection toolbar |
+| `keyboardNavigation` | `boolean` | `true` | Enable grid navigation with `↑` `↓` `←` `→` arrow keys |
+| `exportable` | `boolean` | `true` | Enable / disable CSV export button |
+
+#### 🔹 Column Drag, Order & Resizing
+| Option | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `columnVisibility` | `boolean` | `true` | Show / hide Columns dropdown menu (visibility & reorder controls) |
+| `columnordering` | `boolean` | `true` | Enable / disable drag & drop column header reordering |
+| `dropcolumn` | `boolean` | `true` | Enable / disable dropzone to hide dragged columns |
+| `columnwidth` | `boolean` | `true` | Enable / disable column header width drag resizers |
+
+#### 🔹 Column Definition Schema (`columns[]`)
+| Field | Type | Description |
+| :--- | :--- | :--- |
+| `key` | `string` | Data field key in row object |
+| `label` | `string` | Display column header text |
+| `visible` | `boolean` | Show or hide column initially |
+| `sortable` | `boolean` | Enable sorting for this specific column |
+| `searchable` | `boolean` | Include this column in global search |
+| `editable` | `boolean` | Allow inline and bulk editing for this column |
+| `width` | `number` | Initial default column width in pixels (e.g. `200`) |
+| `type` | `string` | Form input type (`"text"`, `"select"`) |
+| `options` | `Array` | Options array for select input type |
+| `render` | `Function` | Custom cell render function `(val, row, index) => ReactNode` |
+
+#### 🔹 Actions Column (`actions`)
+| Field | Type | Description |
+| :--- | :--- | :--- |
+| `view` | `boolean` | Show View button (`Eye` icon) in actions column |
+| `edit` | `boolean` | Show Inline Edit button (`Pencil` icon) in actions column |
+| `delete` | `boolean` | Show Delete button (`Trash2` icon) in actions column |
+
+---
+
+### 📋 4 Configuration Scenario Examples
+
+#### 1️⃣ Scenario 1: Fixed Height with Vertical Scroll & Sticky Header (Recommended for 10/20 Page Sizes)
+Use this when you want a fixed container height (e.g. `350px`). When increasing page size, the table header stays pinned at the top while data rows scroll vertically inside.
+
+```javascript
+const config = {
+  title: "Users",
+  theme: "default",
+  tableWidth: "100%",
+  tableHeight: "350px",            // Fixed viewport height
+  tabledatavertivallscroll: true,  // Vertical scroll inside 350px
+  tabledatahorizontalscroll: true, // Horizontal scroll
+  pageSize: 5,
+  pageSizeOptions: [5, 10, 20],
+  // ...
+};
+```
+
+#### 2️⃣ Scenario 2: Auto Height (Table Expands Naturally with Data)
+Use this when you want the table height to grow dynamically with the number of rows (no vertical scrollbar inside card).
+
+```javascript
+const config = {
+  title: "Users",
+  theme: "default",
+  tableWidth: "100%",
+  tableHeight: "auto",               // Grows automatically with rows
+  tabledatavertivallscroll: false,   // Disables inner vertical scroll
+  tabledatahorizontalscroll: true,
+  pageSize: 5,
+  pageSizeOptions: [5, 10, 20],
+  // ...
+};
+```
+
+#### 3️⃣ Scenario 3: Fixed Width & Fixed Height Container
+Use this when you want to restrict both width and height (e.g. `800px` width and `300px` height).
+
+```javascript
+const config = {
+  title: "Users",
+  theme: "indigo",                 // Preset theme
+  tableWidth: "800px",             // Fixed width
+  tableHeight: "300px",            // Fixed height
+  tabledatavertivallscroll: true,  // Vertical scroll inside 300px
+  tabledatahorizontalscroll: true, // Horizontal scroll inside 800px
+  pageSize: 5,
+  pageSizeOptions: [5, 10, 20],
+  // ...
+};
+```
+
+#### 4️⃣ Scenario 4: Dark Mode / Custom Theme with Top & Bottom Pagination
+Use this for dark mode styling with dual top and bottom pagination controls.
+
+```javascript
+const config = {
+  title: "Users",
+  theme: "dark",                   // Dark mode preset
+  topPagination: true,             // Enable both top & bottom pagination
+  tableWidth: "100%",
+  tableHeight: "350px",
+  tabledatavertivallscroll: true,
+  tabledatahorizontalscroll: true,
+  pageSize: 5,
+  pageSizeOptions: [5, 10, 20],
+  // ...
+};
+```
+
+---
+
+## Install the package:
+
+```bash
 npm install react-flexi-datatable
-
-
-## Install the package from Yarn:
-yarn add react-flexi-datatable
-
-
-## Install the package from pnpm:
-pnpm add react-flexi-datatable
+```

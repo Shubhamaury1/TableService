@@ -2,6 +2,7 @@ import { Eye, Pencil, Trash2 } from "lucide-react";
 
 export const userTableConfig = {
   title: "Users",
+  theme: "default", // Options: "default", "dark", "indigo", "emerald", "slate", "blue", OR custom object: { header: "...", footer: "...", toolbar: "..." }
   searchable: true,
   filterable: true,
   sortable: true,
@@ -17,6 +18,10 @@ export const userTableConfig = {
   dropcolumn: true,
   columnordering: true,
   columnwidth: true,
+  tableWidth: "100%",
+  tableHeight: "auto",
+  tabledatavertivallscroll: true,
+  tabledatahorizontalscroll: true,
   pageSizeOptions: [5, 10, 20],
   filters: [
     {

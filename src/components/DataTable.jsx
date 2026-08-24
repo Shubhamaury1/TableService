@@ -4,6 +4,39 @@ import {Search, SlidersHorizontal, Columns3, ChevronUp, ChevronDown, ChevronsUpD
 const cls="border border-slate-200 rounded-lg bg-white";
 const statusClass={Active:"bg-emerald-50 text-emerald-700",Inactive:"bg-slate-100 text-slate-600",Pending:"bg-amber-50 text-amber-700"};
 
+const themePresets = {
+  default: {
+    header: "bg-slate-50 text-slate-600",
+    footer: "bg-white text-slate-500",
+    toolbar: "bg-white text-slate-900",
+  },
+  dark: {
+    header: "bg-slate-900 text-slate-100",
+    footer: "bg-slate-900 text-slate-300",
+    toolbar: "bg-slate-900 text-slate-100",
+  },
+  indigo: {
+    header: "bg-indigo-900 text-indigo-100",
+    footer: "bg-indigo-50 text-indigo-800",
+    toolbar: "bg-indigo-50/50 text-indigo-900",
+  },
+  emerald: {
+    header: "bg-emerald-900 text-emerald-100",
+    footer: "bg-emerald-50 text-emerald-800",
+    toolbar: "bg-emerald-50/50 text-emerald-900",
+  },
+  slate: {
+    header: "bg-slate-800 text-slate-100",
+    footer: "bg-slate-100 text-slate-700",
+    toolbar: "bg-slate-100 text-slate-800",
+  },
+  blue: {
+    header: "bg-blue-900 text-blue-100",
+    footer: "bg-blue-50 text-blue-800",
+    toolbar: "bg-blue-50/50 text-blue-900",
+  }
+};
+
 export default function DataTable({config,data=[],onView,onEdit,onDelete,onBulkEdit}) {
  const storageKey = `table_cols_${config.id || config.title || "default"}`;
 
@@ -163,6 +196,46 @@ export default function DataTable({config,data=[],onView,onEdit,onDelete,onBulkE
    const showPagination = config.pagination !== false;
    const showTopPagination = showPagination && Boolean(config.topPagination || config.toppagination || config.paginationTop);
    const showBottomPagination = showPagination && config.bottomPagination !== false;
+
+   const themeConfig = config.theme;
+   const isThemePreset = typeof themeConfig === "string" && themePresets[themeConfig];
+
+   const headerThemeClass = config.headerTheme ||
+     (typeof themeConfig === "object" ? themeConfig.header : null) ||
+     (isThemePreset ? themePresets[themeConfig].header : "bg-slate-50 text-slate-600");
+
+   const footerThemeClass = config.footerTheme ||
+     (typeof themeConfig === "object" ? themeConfig.footer : null) ||
+     (isThemePreset ? themePresets[themeConfig].footer : "bg-white text-slate-500");
+
+   const toolbarThemeClass = config.toolbarTheme ||
+     (typeof themeConfig === "object" ? themeConfig.toolbar : null) ||
+     (isThemePreset ? themePresets[themeConfig].toolbar : "bg-white");
+
+   // Table Width & Height configurations
+   const tableWidthRaw = config.tableWidth ?? config.tablewidth ?? config.width;
+   const tableHeightRaw = config.tableHeight ?? config.tableheight ?? config.height;
+
+   const tableWidthStyle = tableWidthRaw && tableWidthRaw !== "auto" && tableWidthRaw !== true
+     ? (typeof tableWidthRaw === "number" ? `${tableWidthRaw}px` : tableWidthRaw)
+     : "100%";
+
+   const isVerticalScrollRequested = Boolean(
+     config.tabledatavertivallscroll || config.tableDataVerticalScroll || config.verticalScroll
+   );
+
+   const tableHeightStyle = tableHeightRaw && tableHeightRaw !== "auto" && tableHeightRaw !== true
+     ? (typeof tableHeightRaw === "number" ? `${tableHeightRaw}px` : tableHeightRaw)
+     : (isVerticalScrollRequested ? "320px" : null);
+
+   const allowVerticalScroll = config.tabledatavertivallscroll !== false &&
+     config.tableDataVerticalScroll !== false &&
+     config.verticalScroll !== false &&
+     Boolean(isVerticalScrollRequested || tableHeightStyle);
+
+   const allowHorizontalScroll = config.tabledatahorizontalscroll !== false &&
+     config.tableDataHorizontalScroll !== false &&
+     config.horizontalScroll !== false;
 
   const handleDragStart = (e, key) => {
     if (!allowColumnOrdering) return;
@@ -430,8 +503,8 @@ export default function DataTable({config,data=[],onView,onEdit,onDelete,onBulkE
     const borderClass = position === "top" ? "border-b" : "border-t";
 
     return (
-      <div key={position} className={`flex flex-col gap-3 ${borderClass} bg-white px-4 py-3 sm:flex-row sm:items-center sm:justify-between`}>
-        <div className="text-sm text-slate-500">
+      <div key={position} className={`flex flex-col gap-3 ${borderClass} border-slate-200 px-4 py-3 sm:flex-row sm:items-center sm:justify-between ${footerThemeClass}`}>
+        <div className="text-sm opacity-85">
           Showing {filtered.length ? ((safePage - 1) * pageSize + 1) : 0}–{Math.min(safePage * pageSize, filtered.length)} of {filtered.length}
         </div>
         <div className="flex items-center gap-2">
@@ -439,7 +512,7 @@ export default function DataTable({config,data=[],onView,onEdit,onDelete,onBulkE
             <select
               value={pageSize}
               onChange={(e) => setPageSize(Number(e.target.value))}
-              className="rounded-lg border border-slate-200 px-2 py-1.5 text-sm outline-none focus:border-indigo-500"
+              className="rounded-lg border border-slate-200/80 bg-white/95 text-slate-800 px-2 py-1.5 text-sm outline-none focus:border-indigo-500"
             >
               {config.pageSizeOptions.map((n) => (
                 <option key={n} value={n}>
@@ -451,7 +524,7 @@ export default function DataTable({config,data=[],onView,onEdit,onDelete,onBulkE
           <button
             disabled={safePage === 1}
             onClick={() => setPage(1)}
-            className="rounded-md border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:hover:bg-transparent"
+            className="rounded-md border border-slate-200/80 bg-white/90 p-1.5 text-slate-700 hover:bg-slate-100 disabled:opacity-40 disabled:hover:bg-transparent"
             title="First page"
           >
             <ChevronsLeft size={16} />
@@ -459,18 +532,18 @@ export default function DataTable({config,data=[],onView,onEdit,onDelete,onBulkE
           <button
             disabled={safePage === 1}
             onClick={() => setPage((p) => Math.max(1, p - 1))}
-            className="rounded-md border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:hover:bg-transparent"
+            className="rounded-md border border-slate-200/80 bg-white/90 p-1.5 text-slate-700 hover:bg-slate-100 disabled:opacity-40 disabled:hover:bg-transparent"
             title="Previous page"
           >
             <ChevronLeft size={16} />
           </button>
-          <span className="px-2 text-sm text-slate-600">
+          <span className="px-2 text-sm opacity-90">
             Page {safePage} of {totalPages}
           </span>
           <button
             disabled={safePage === totalPages}
             onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-            className="rounded-md border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:hover:bg-transparent"
+            className="rounded-md border border-slate-200/80 bg-white/90 p-1.5 text-slate-700 hover:bg-slate-100 disabled:opacity-40 disabled:hover:bg-transparent"
             title="Next page"
           >
             <ChevronRight size={16} />
@@ -478,7 +551,7 @@ export default function DataTable({config,data=[],onView,onEdit,onDelete,onBulkE
           <button
             disabled={safePage === totalPages}
             onClick={() => setPage(totalPages)}
-            className="rounded-md border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:hover:bg-transparent"
+            className="rounded-md border border-slate-200/80 bg-white/90 p-1.5 text-slate-700 hover:bg-slate-100 disabled:opacity-40 disabled:hover:bg-transparent"
             title="Last page"
           >
             <ChevronsRight size={16} />
@@ -488,8 +561,8 @@ export default function DataTable({config,data=[],onView,onEdit,onDelete,onBulkE
     );
   };
 
- return <div className="space-y-3">
-   <div className={`${cls} p-4`}>
+ return <div className="space-y-3" style={{ width: tableWidthStyle, maxWidth: "100%" }}>
+    <div className={`${cls} p-4 ${toolbarThemeClass}`}>
     <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
       <div><h2 className="text-lg font-semibold">{config.title}</h2><p className="text-sm text-slate-500">{filtered.length} records</p></div>
       <div className="flex flex-wrap gap-2">
@@ -633,9 +706,16 @@ export default function DataTable({config,data=[],onView,onEdit,onDelete,onBulkE
 
     <div className={`${cls} overflow-hidden`}>
       {renderPaginationBar("top")}
-      <div className="overflow-x-auto">
+      <div
+        style={{
+          maxHeight: tableHeightStyle || undefined,
+        }}
+        className={`${allowHorizontalScroll ? "overflow-x-auto" : ""} ${
+          allowVerticalScroll ? "overflow-y-auto" : ""
+        }`}
+      >
        <table ref={tableRef} className="min-w-full text-sm table-fixed">
-       <thead className="border-b bg-slate-50">
+       <thead className={`sticky top-0 z-20 border-b border-slate-200 ${headerThemeClass}`}>
         <tr>
          {isSelectable&&<th data-cell="-1-0" className="w-12 px-4 py-3"><input type="checkbox" checked={pageRows.length>0&&pageRows.every(r=>selected.includes(r.id))} onChange={e=>toggleAll(e.target.checked)} onFocus={() => setFocus({ row: -1, col: 0 })}/></th>}
          {columns.map((c,ci)=>{
@@ -658,20 +738,20 @@ export default function DataTable({config,data=[],onView,onEdit,onDelete,onBulkE
                setDragOverCol(null);
              }}
              aria-sort={sort.key===c.key?sort.dir:"none"}
-             className={`group relative whitespace-nowrap px-4 py-3 text-left font-semibold text-slate-600 ${allowColumnOrdering ? "cursor-grab active:cursor-grabbing" : ""} transition-colors select-none ${
+             className={`group relative whitespace-nowrap px-4 py-3 text-left font-semibold ${allowColumnOrdering ? "cursor-grab active:cursor-grabbing" : ""} transition-colors select-none ${
                isDraggingThis ? "opacity-30 bg-slate-100" : ""
              } ${isDragOverThis ? "border-l-4 border-l-indigo-600 bg-indigo-50/60" : ""}`}
            >
              <div className="flex items-center justify-between gap-1.5 pr-2">
                <div className="flex items-center gap-1.5 overflow-hidden">
                  {allowColumnOrdering && (
-                   <span title="Drag header to reorder" className="text-slate-300 group-hover:text-slate-500 cursor-grab shrink-0">
+                   <span title="Drag header to reorder" className="opacity-60 group-hover:opacity-100 cursor-grab shrink-0">
                      <GripVertical size={14} />
                    </span>
                  )}
-                 <button disabled={!c.sortable} onClick={()=>c.sortable&&changeSort(c.key)} className={`flex items-center gap-1 truncate ${c.sortable?"hover:text-slate-900":""}`}>
+                 <button disabled={!c.sortable} onClick={()=>c.sortable&&changeSort(c.key)} className={`flex items-center gap-1 truncate ${c.sortable?"hover:opacity-80":""}`}>
                    <span className="truncate">{c.label}</span>
-                   {c.sortable&&(sort.key===c.key?(sort.dir==="asc"?<ChevronUp size={15} className="shrink-0"/>:<ChevronDown size={15} className="shrink-0"/>):<ChevronsUpDown size={15} className="text-slate-400 shrink-0"/>)}
+                   {c.sortable&&(sort.key===c.key?(sort.dir==="asc"?<ChevronUp size={15} className="shrink-0"/>:<ChevronDown size={15} className="shrink-0"/>):<ChevronsUpDown size={15} className="opacity-50 shrink-0"/>)}
                  </button>
                </div>
                <button
@@ -681,7 +761,7 @@ export default function DataTable({config,data=[],onView,onEdit,onDelete,onBulkE
                    e.stopPropagation();
                    handleHideColumn(c.key);
                  }}
-                 className="opacity-0 group-hover:opacity-100 transition-opacity p-0.5 text-slate-400 hover:text-rose-600 rounded shrink-0"
+                 className="opacity-0 group-hover:opacity-100 transition-opacity p-0.5 hover:text-rose-400 rounded shrink-0"
                >
                  <EyeOff size={13} />
                </button>
@@ -703,7 +783,7 @@ export default function DataTable({config,data=[],onView,onEdit,onDelete,onBulkE
              )}
            </th>;
          })}
-        {(config.actions?.view||config.actions?.edit||config.actions?.delete)&&<th className="sticky right-0 bg-slate-50 px-4 py-3 text-right font-semibold text-slate-600 w-32">Actions</th>}
+        {(config.actions?.view||config.actions?.edit||config.actions?.delete)&&<th className={`sticky right-0 top-0 z-30 px-4 py-3 text-right font-semibold w-32 ${headerThemeClass}`}>Actions</th>}
        </tr>
       </thead>
       <tbody>
@@ -791,7 +871,7 @@ export default function DataTable({config,data=[],onView,onEdit,onDelete,onBulkE
             )}
           </td>;
         })}
-        {(config.actions?.view||config.actions?.edit||config.actions?.delete)&&<td data-cell={`${ri}-${columns.length + (isSelectable ? 1 : 0)}`} className="sticky right-0 bg-white px-4 py-3 w-32">
+        {(config.actions?.view||config.actions?.edit||config.actions?.delete)&&<td data-cell={`${ri}-${columns.length + (isSelectable ? 1 : 0)}`} className="sticky right-0 bg-white px-4 py-3 w-32 z-10">
           {isEditing ? (
             <div className="flex justify-end gap-1">
               <button title="Save" onClick={saveInlineEdit} className="rounded-md bg-emerald-100 p-2 text-emerald-700 hover:bg-emerald-200"><Check size={16}/></button>
