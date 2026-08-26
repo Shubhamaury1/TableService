@@ -28,7 +28,6 @@ Import `DataTable` and the bundled CSS file in your React application:
 ```jsx
 import React, { useState } from "react";
 import DataTable from "react-flexi-datatable";
-import "react-flexi-datatable/dist/style.css"; // Import styles
 
 const tableConfig = {
   title: "User Directory",
