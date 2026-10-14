@@ -1,4 +1,4 @@
-import React, {useEffect, useMemo, useRef, useState} from "react";
+import {useEffect, useMemo, useRef, useState} from "react";
 import {Search, SlidersHorizontal, Columns3, ChevronUp, ChevronDown, ChevronsUpDown, Eye, Pencil, Trash2, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Download, X, Check, Edit3, GripVertical, EyeOff, RotateCcw} from "lucide-react";
 
 const cls="border border-slate-200 rounded-lg bg-white";
@@ -308,7 +308,7 @@ export default function DataTable({config,data=[],onView,onEdit,onDelete,onBulkE
 
  const targetIds = useMemo(() => {
    if (selected.length > 0) return selected;
-   return pageRows.map(r => r.id);
+   return pageRows.filter(r=>r&&r.id).map(r => r.id);
  }, [selected, pageRows]);
 
  const changeSort=(key)=>{
@@ -316,7 +316,7 @@ export default function DataTable({config,data=[],onView,onEdit,onDelete,onBulkE
    if(sort.dir==="asc") return setSort({key,dir:"desc"});
    setSort({key:null,dir:null});
  };
- const toggleAll=(checked)=>setSelected(checked?pageRows.map(r=>r.id):[]);
+ const toggleAll=(checked)=>setSelected(checked?pageRows.filter(r=>r&&r.id).map(r=>r.id):[]);
  const toggleRow=(id)=>setSelected(s=>s.includes(id)?s.filter(x=>x!==id):[...s,id]);
 
  const startInlineEdit=(row)=>{
@@ -443,7 +443,7 @@ export default function DataTable({config,data=[],onView,onEdit,onDelete,onBulkE
         if (curRow === -1) {
           if (isSelectable && curCol === 0) {
             e.preventDefault();
-            toggleAll(pageRows.length > 0 && !pageRows.every(r => selected.includes(r.id)));
+            toggleAll(pageRows.length > 0 && !pageRows.filter(r=>r&&r.id).every(r => selected.includes(r.id)));
           } else {
             const dataColIdx = isSelectable ? curCol - 1 : curCol;
             const targetCol = columns[dataColIdx];
@@ -454,13 +454,13 @@ export default function DataTable({config,data=[],onView,onEdit,onDelete,onBulkE
           }
         } else {
           const currentRow = pageRows[curRow];
-          if (active && (active.type === "checkbox" || active.tagName === "BUTTON")) {
-            if (e.key === "Enter" || e.key === " ") {
-              e.preventDefault();
-              active.click();
-            }
-          } else if (currentRow) {
-            if (isSelectable && curCol === 0) {
+          if (currentRow && currentRow.id) {
+            if (active && (active.type === "checkbox" || active.tagName === "BUTTON")) {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                active.click();
+              }
+            } else if (isSelectable && curCol === 0) {
               e.preventDefault();
               toggleRow(currentRow.id);
             } else if (hasActions && curCol === actionsColIndex) {
@@ -787,7 +787,7 @@ export default function DataTable({config,data=[],onView,onEdit,onDelete,onBulkE
        </tr>
       </thead>
       <tbody>
-       {pageRows.map((row,ri)=>{
+       {pageRows.filter(r=>r&&r.id).map((row,ri)=>{
         const isEditing = editingId === row.id;
         const isTargetedForBulk = isBulkEditing && targetIds.includes(row.id);
 
